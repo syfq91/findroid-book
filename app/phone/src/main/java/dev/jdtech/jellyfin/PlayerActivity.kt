@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.text.format.DateFormat
 import android.util.Rational
 import android.view.SurfaceView
 import android.view.View
@@ -30,6 +31,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
@@ -42,6 +45,7 @@ import dev.jdtech.jellyfin.presentation.player.TrackSelectionDialogFragment
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
 import dev.jdtech.jellyfin.utils.PlayerGestureHelper
 import dev.jdtech.jellyfin.utils.PreviewScrubListener
+import java.util.Date
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -131,6 +135,7 @@ class PlayerActivity : BasePlayerActivity() {
         }
 
         val videoNameTextView = binding.playerView.findViewById<TextView>(R.id.video_name)
+        val endTimeTextView = binding.playerView.findViewById<TextView>(R.id.exo_end_time)
 
         val audioButton = binding.playerView.findViewById<ImageButton>(R.id.btn_audio_track)
         val subtitleButton = binding.playerView.findViewById<ImageButton>(R.id.btn_subtitle)
@@ -240,6 +245,13 @@ class PlayerActivity : BasePlayerActivity() {
 
                 launch {
                     while (true) {
+                        updateEndTime(endTimeTextView)
+                        delay(1000L)
+                    }
+                }
+
+                launch {
+                    while (true) {
                         viewModel.updatePlaybackProgress()
                         delay(5000L)
                     }
@@ -325,6 +337,22 @@ class PlayerActivity : BasePlayerActivity() {
             timeBar.addListener(previewScrubListener!!)
         }
 
+        viewModel.player.addListener(
+            object : Player.Listener {
+                override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+                    updateEndTime(endTimeTextView)
+                }
+
+                override fun onPositionDiscontinuity(
+                    oldPosition: Player.PositionInfo,
+                    newPosition: Player.PositionInfo,
+                    reason: Int,
+                ) {
+                    updateEndTime(endTimeTextView)
+                }
+            },
+        )
+
         viewModel.initializePlayer(
             itemId = itemId,
             itemKind = itemKind ?: "",
@@ -357,6 +385,25 @@ class PlayerActivity : BasePlayerActivity() {
                 !isControlsLocked
         ) {
             pictureInPicture()
+        }
+    }
+
+    private fun updateEndTime(endTimeTextView: TextView) {
+        val player = viewModel.player
+        val duration = player.duration
+        if (duration != C.TIME_UNSET && duration > 0) {
+            val speed = player.playbackParameters.speed.takeIf { it > 0f } ?: 1f
+            val remainingMs = ((duration - player.currentPosition).coerceAtLeast(0L) / speed).toLong()
+            val endDate = Date(System.currentTimeMillis() + remainingMs)
+            val formattedTime = DateFormat.getTimeFormat(this).format(endDate)
+            endTimeTextView.text =
+                getString(
+                    dev.jdtech.jellyfin.player.local.R.string.player_controls_end_at,
+                    formattedTime,
+                )
+            endTimeTextView.isVisible = true
+        } else {
+            endTimeTextView.isVisible = false
         }
     }
 
