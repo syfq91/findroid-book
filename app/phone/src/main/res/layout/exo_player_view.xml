@@ -25,6 +25,11 @@
             android:scaleType="fitXY"
             tools:ignore="ContentDescription" />
 
+        <androidx.media3.ui.SubtitleView
+            android:id="@id/exo_subtitles"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
         <ProgressBar
             android:id="@id/exo_buffering"
             android:layout_width="wrap_content"
@@ -49,11 +54,6 @@
             android:textSize="14sp" />
 
     </androidx.media3.ui.AspectRatioFrameLayout>
-
-    <androidx.media3.ui.SubtitleView
-        android:id="@id/exo_subtitles"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
 
     <FrameLayout
         android:id="@id/exo_ad_overlay"
