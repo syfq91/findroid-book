@@ -252,7 +252,6 @@ constructor(
                 .build()
         }
 
-        Timber.d("Stream url: $streamUrl")
         val mediaItem =
             MediaItem.Builder()
                 .setMediaId(itemId.toString())
